@@ -1,0 +1,1505 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="UTF-8">
+<meta name="viewport" content="width=device-width, initial-scale=1.0">
+<title>MediChat — Health Assistant</title>
+<style>
+*, *::before, *::after { box-sizing: border-box; margin: 0; padding: 0; }
+
+:root {
+    --bg: #fafafa;
+    --surface: #ffffff;
+    --text: #111111;
+    --text-muted: #6b7280;
+    --text-faint: #9ca3af;
+    --border: #e5e7eb;
+    --border-strong: #d1d5db;
+    --accent: #111111;
+    --bot-bubble: #f3f4f6;
+    --user-bubble: #111111;
+    --low: #6b7280;
+    --medium: #b45309;
+    --high: #c2410c;
+    --emergency: #b91c1c;
+    --emergency-bg: #fef2f2;
+}
+
+html, body { height: 100%; }
+
+body {
+    font-family: -apple-system, BlinkMacSystemFont, 'Segoe UI', sans-serif;
+    background: var(--bg);
+    color: var(--text);
+    display: flex;
+    flex-direction: column;
+    align-items: center;
+    justify-content: center;
+    padding: 0;
+    line-height: 1.55;
+    -webkit-font-smoothing: antialiased;
+}
+
+.app {
+    width: 100%;
+    max-width: 720px;
+    background: var(--surface);
+    display: flex;
+    flex-direction: column;
+    height: 100vh;
+    border-left: 1px solid var(--border);
+    border-right: 1px solid var(--border);
+}
+
+@media (min-width: 760px) {
+    body { padding: 24px; background: #f3f4f6; }
+    .app { height: min(94vh, 880px); border-radius: 8px; border: 1px solid var(--border); }
+}
+
+/* ── Header ── */
+.header {
+    padding: 16px 22px;
+    border-bottom: 1px solid var(--border);
+    display: flex;
+    align-items: center;
+    gap: 12px;
+    flex-shrink: 0;
+}
+
+.h-mark {
+    width: 32px;
+    height: 32px;
+    border: 1.5px solid var(--text);
+    border-radius: 6px;
+    display: flex;
+    align-items: center;
+    justify-content: center;
+    font-weight: 800;
+    font-size: 14px;
+    letter-spacing: -0.02em;
+}
+
+.h-info h1 {
+    font-size: 14px;
+    font-weight: 700;
+    letter-spacing: -0.01em;
+}
+
+.h-info p {
+    font-size: 11.5px;
+    color: var(--text-muted);
+    display: flex;
+    align-items: center;
+    gap: 5px;
+    margin-top: 1px;
+}
+
+.dot {
+    width: 6px; height: 6px;
+    background: #16a34a;
+    border-radius: 50%;
+    animation: pulse 2s infinite;
+}
+
+@keyframes pulse {
+    0%,100% { opacity: 1; }
+    50% { opacity: 0.4; }
+}
+
+.h-actions {
+    margin-left: auto;
+    display: flex;
+    gap: 6px;
+}
+
+.h-btn {
+    background: transparent;
+    border: 1px solid var(--border);
+    color: var(--text-muted);
+    font-size: 11px;
+    padding: 5px 10px;
+    border-radius: 999px;
+    cursor: pointer;
+    font-family: inherit;
+    transition: all 0.12s;
+}
+
+.h-btn:hover { background: var(--bg); color: var(--text); border-color: var(--border-strong); }
+
+/* ── Chat ── */
+.chat {
+    flex: 1;
+    overflow-y: auto;
+    padding: 24px 20px;
+    display: flex;
+    flex-direction: column;
+    gap: 14px;
+    scroll-behavior: smooth;
+}
+
+.chat::-webkit-scrollbar { width: 6px; }
+.chat::-webkit-scrollbar-thumb { background: var(--border-strong); border-radius: 3px; }
+.chat::-webkit-scrollbar-track { background: transparent; }
+
+/* ── Welcome ── */
+.welcome {
+    text-align: center;
+    padding: 32px 16px 20px;
+}
+
+.welcome h2 {
+    font-size: 22px;
+    font-weight: 700;
+    letter-spacing: -0.02em;
+    margin-bottom: 8px;
+}
+
+.welcome p {
+    font-size: 13px;
+    color: var(--text-muted);
+    max-width: 360px;
+    margin: 0 auto;
+}
+
+.welcome-grid {
+    display: grid;
+    grid-template-columns: repeat(2, 1fr);
+    gap: 8px;
+    margin-top: 22px;
+    max-width: 420px;
+    margin-left: auto;
+    margin-right: auto;
+}
+
+.welcome-card {
+    background: var(--surface);
+    border: 1px solid var(--border);
+    padding: 10px 12px;
+    border-radius: 8px;
+    cursor: pointer;
+    text-align: left;
+    font-size: 12.5px;
+    transition: all 0.12s;
+    font-family: inherit;
+    color: var(--text);
+}
+
+.welcome-card:hover {
+    border-color: var(--text);
+    background: var(--bg);
+}
+
+/* ── Messages ── */
+.msg {
+    display: flex;
+    gap: 10px;
+    animation: slide 0.22s ease;
+    align-items: flex-start;
+}
+
+.msg.user { flex-direction: row-reverse; }
+
+@keyframes slide {
+    from { opacity: 0; transform: translateY(6px); }
+    to { opacity: 1; transform: translateY(0); }
+}
+
+.av {
+    width: 28px;
+    height: 28px;
+    border-radius: 50%;
+    flex-shrink: 0;
+    display: flex;
+    align-items: center;
+    justify-content: center;
+    font-size: 12px;
+    font-weight: 700;
+    margin-top: 2px;
+}
+
+.av.bot { background: var(--bot-bubble); border: 1px solid var(--border); }
+.av.user { background: var(--text); color: white; }
+
+.bw {
+    max-width: 82%;
+    display: flex;
+    flex-direction: column;
+    gap: 4px;
+}
+
+.msg.user .bw { align-items: flex-end; }
+
+.bub {
+    padding: 10px 14px;
+    border-radius: 12px;
+    font-size: 13.5px;
+    line-height: 1.55;
+}
+
+.msg.bot .bub {
+    background: var(--bot-bubble);
+    border: 1px solid var(--border);
+    border-top-left-radius: 4px;
+}
+
+.msg.user .bub {
+    background: var(--user-bubble);
+    color: white;
+    border-top-right-radius: 4px;
+}
+
+.bub.emg { background: var(--emergency-bg); border-color: #fecaca; }
+
+/* Bot title row */
+.bot-title-row {
+    display: flex;
+    align-items: center;
+    gap: 8px;
+    margin-bottom: 6px;
+    flex-wrap: wrap;
+}
+
+.bot-title { font-size: 12.5px; font-weight: 700; }
+
+.sev {
+    font-size: 10px;
+    font-weight: 600;
+    padding: 2px 7px;
+    border: 1px solid currentColor;
+    border-radius: 999px;
+    text-transform: uppercase;
+    letter-spacing: 0.04em;
+}
+
+.sev-low      { color: var(--low); }
+.sev-medium   { color: var(--medium); }
+.sev-high     { color: var(--high); }
+.sev-emergency{ color: var(--emergency); background: #fee2e2; border-color: #fecaca; }
+
+.tips {
+    display: flex;
+    flex-direction: column;
+    gap: 4px;
+    margin-top: 8px;
+    padding-left: 4px;
+}
+
+.tip {
+    font-size: 12.5px;
+    color: var(--text);
+    padding-left: 14px;
+    position: relative;
+}
+
+.tip::before {
+    content: "—";
+    position: absolute;
+    left: 0;
+    color: var(--text-faint);
+}
+
+.warn {
+    margin-top: 9px;
+    padding-top: 7px;
+    border-top: 1px solid var(--border);
+    font-size: 11.5px;
+    color: var(--text-muted);
+    line-height: 1.5;
+}
+
+.warn.emg { color: var(--emergency); font-weight: 600; }
+
+/* Ask-back row */
+.askback {
+    margin-top: 10px;
+    padding-top: 8px;
+    border-top: 1px solid var(--border);
+}
+
+.askback-q {
+    font-size: 12px;
+    color: var(--text);
+    font-weight: 600;
+    margin-bottom: 7px;
+}
+
+.opts {
+    display: flex;
+    flex-wrap: wrap;
+    gap: 5px;
+}
+
+.opt {
+    background: var(--surface);
+    border: 1px solid var(--border-strong);
+    color: var(--text);
+    font-size: 11.5px;
+    padding: 4px 11px;
+    border-radius: 999px;
+    cursor: pointer;
+    font-family: inherit;
+    transition: all 0.12s;
+}
+
+.opt:hover { background: var(--text); color: white; border-color: var(--text); }
+
+.related {
+    margin-top: 10px;
+    padding-top: 8px;
+    border-top: 1px solid var(--border);
+}
+
+.related-label {
+    font-size: 10.5px;
+    color: var(--text-faint);
+    text-transform: uppercase;
+    letter-spacing: 0.06em;
+    margin-bottom: 6px;
+}
+
+.ts {
+    font-size: 10px;
+    color: var(--text-faint);
+    padding: 0 4px;
+}
+
+/* Typing */
+.typing {
+    display: flex;
+    gap: 10px;
+    align-items: flex-start;
+    animation: slide 0.2s ease;
+}
+
+.tbub {
+    background: var(--bot-bubble);
+    border: 1px solid var(--border);
+    border-top-left-radius: 4px;
+    padding: 11px 14px;
+    border-radius: 12px;
+    display: flex;
+    gap: 4px;
+    align-items: center;
+}
+
+.tdot {
+    width: 6px; height: 6px;
+    background: var(--text-muted);
+    border-radius: 50%;
+    animation: bounce 1.2s infinite;
+}
+
+.tdot:nth-child(2) { animation-delay: 0.2s; }
+.tdot:nth-child(3) { animation-delay: 0.4s; }
+
+@keyframes bounce {
+    0%,60%,100% { transform: translateY(0); opacity: 0.4; }
+    30% { transform: translateY(-5px); opacity: 1; }
+}
+
+/* Quick chips */
+.qchips {
+    display: flex;
+    flex-wrap: wrap;
+    gap: 5px;
+    padding: 10px 16px;
+    border-top: 1px solid var(--border);
+    flex-shrink: 0;
+    background: var(--surface);
+}
+
+.qchip {
+    background: transparent;
+    border: 1px solid var(--border);
+    color: var(--text-muted);
+    font-size: 11.5px;
+    padding: 4px 10px;
+    border-radius: 999px;
+    cursor: pointer;
+    font-family: inherit;
+    transition: all 0.12s;
+}
+
+.qchip:hover { background: var(--text); color: white; border-color: var(--text); }
+
+/* Input */
+.input-area {
+    padding: 12px 14px;
+    border-top: 1px solid var(--border);
+    display: flex;
+    gap: 8px;
+    align-items: center;
+    background: var(--surface);
+    flex-shrink: 0;
+}
+
+.input-wrap {
+    flex: 1;
+    display: flex;
+    align-items: center;
+    background: var(--bg);
+    border: 1px solid var(--border);
+    border-radius: 10px;
+    padding: 9px 12px;
+    gap: 8px;
+    transition: all 0.12s;
+}
+
+.input-wrap:focus-within {
+    border-color: var(--text);
+    background: white;
+}
+
+#userInput {
+    flex: 1;
+    border: none;
+    background: transparent;
+    font-size: 13.5px;
+    color: var(--text);
+    outline: none;
+    font-family: inherit;
+}
+
+#userInput::placeholder { color: var(--text-faint); }
+
+.mic-btn {
+    background: none;
+    border: none;
+    cursor: pointer;
+    padding: 0;
+    font-size: 14px;
+    color: var(--text-muted);
+    transition: all 0.12s;
+    line-height: 1;
+}
+
+.mic-btn:hover { color: var(--text); }
+.mic-btn.on { color: var(--emergency); animation: pulse 0.7s infinite; }
+
+.send-btn {
+    width: 38px; height: 38px;
+    background: var(--text);
+    border: none;
+    border-radius: 10px;
+    cursor: pointer;
+    display: flex;
+    align-items: center;
+    justify-content: center;
+    flex-shrink: 0;
+    transition: all 0.12s;
+}
+
+.send-btn:hover { background: #000; transform: translateY(-1px); }
+.send-btn:active { transform: scale(0.95); }
+.send-btn:disabled { background: var(--border-strong); cursor: not-allowed; transform: none; }
+
+.foot {
+    padding: 7px 16px;
+    font-size: 10px;
+    color: var(--text-faint);
+    text-align: center;
+    border-top: 1px solid var(--border);
+    flex-shrink: 0;
+}
+</style>
+</head>
+<body>
+
+<div class="app">
+    <div class="header">
+        <div class="h-mark">M</div>
+        <div class="h-info">
+            <h1>MediChat</h1>
+            <p><span class="dot"></span> Health assistant · 50+ topics · Always available</p>
+        </div>
+        <div class="h-actions">
+            <button class="h-btn" onclick="clearChat()">Clear</button>
+        </div>
+    </div>
+
+    <div class="chat" id="chat">
+        <div class="welcome">
+            <h2>How can I help?</h2>
+            <p>Tell me your symptoms or ask any health question. I'll give clear info and ask follow-ups when useful.</p>
+            <div class="welcome-grid">
+                <button class="welcome-card" onclick="sendChip('I have a headache')">🤕 I have a headache</button>
+                <button class="welcome-card" onclick="sendChip('I feel feverish')">🌡 I feel feverish</button>
+                <button class="welcome-card" onclick="sendChip('I cannot sleep')">😴 I cannot sleep</button>
+                <button class="welcome-card" onclick="sendChip('I feel anxious')">😰 I feel anxious</button>
+                <button class="welcome-card" onclick="sendChip('I have stomach pain')">🤢 Stomach pain</button>
+                <button class="welcome-card" onclick="sendChip('Tell me about diabetes')">💊 About diabetes</button>
+            </div>
+        </div>
+    </div>
+
+    <div class="qchips">
+        <button class="qchip" onclick="sendChip('headache')">Headache</button>
+        <button class="qchip" onclick="sendChip('fever')">Fever</button>
+        <button class="qchip" onclick="sendChip('cough')">Cough</button>
+        <button class="qchip" onclick="sendChip('sore throat')">Sore throat</button>
+        <button class="qchip" onclick="sendChip('back pain')">Back pain</button>
+        <button class="qchip" onclick="sendChip('period cramps')">Period</button>
+        <button class="qchip" onclick="sendChip('acne')">Acne</button>
+        <button class="qchip" onclick="sendChip('UTI symptoms')">UTI</button>
+        <button class="qchip" onclick="sendChip('how to quit smoking')">Quit smoking</button>
+        <button class="qchip" onclick="sendChip('CPR')">CPR</button>
+    </div>
+
+    <div class="input-area">
+        <div class="input-wrap">
+            <input type="text" id="userInput" placeholder="Describe your symptoms or ask a question…" autocomplete="off" />
+            <button class="mic-btn" id="micBtn" onclick="toggleVoice()" title="Voice input">🎙</button>
+        </div>
+        <button class="send-btn" onclick="sendMessage()" title="Send" id="sendBtn">
+            <svg width="15" height="15" fill="none" viewBox="0 0 24 24"><path d="M22 2L11 13" stroke="white" stroke-width="2.2" stroke-linecap="round" stroke-linejoin="round"/><path d="M22 2L15 22L11 13L2 9L22 2Z" stroke="white" stroke-width="2.2" stroke-linecap="round" stroke-linejoin="round"/></svg>
+        </button>
+    </div>
+
+    <div class="foot">General health information only. Not a substitute for professional medical advice.</div>
+</div>
+
+<script>
+// ── Knowledge Base ─────────────────────────────────────────────────────────────
+const KB = [
+{
+    keywords: ['headache','head pain','head ache','migraine','head hurts','throbbing','pressure in head','forehead pain'],
+    title: 'Headache',
+    response: 'Most headaches come from dehydration, stress, poor posture, eye strain, or muscle tension. Migraines bring severe throbbing pain, often with nausea and light sensitivity.',
+    tips: ['Drink water — dehydration is the #1 cause','Rest in a cool, dark, quiet room','Ibuprofen or paracetamol for relief','Cold compress on forehead, warm on neck'],
+    severity: 'low',
+    askBack: 'How long has it lasted?',
+    options: [
+        { label: 'Just started', response: 'Likely tension headache or dehydration. Drink 500ml water, rest 30 minutes, take ibuprofen. Should improve within hours.' },
+        { label: 'Few hours / today', response: 'Continue rest and hydration. Avoid screens. If pain is one-sided, throbbing, with nausea — likely migraine. Try a dark quiet room.' },
+        { label: '2–3 days', response: 'Track triggers (food, sleep, stress). If still no relief, consider seeing a GP — could be sinus, tension, or chronic migraine needing prescription treatment.' },
+        { label: 'Sudden + severe', response: '🚨 Sudden "thunderclap" headache (worst of your life), or with stiff neck/fever/vision change/weakness — go to A&E immediately. Could be brain bleed or meningitis.' }
+    ],
+    warn: 'Seek emergency care for sudden severe headache, headache with fever + stiff neck, or after head injury.'
+},
+{
+    keywords: ['fever','high temperature','temperature','hot body','feeling hot','chills','sweating'],
+    title: 'Fever',
+    response: 'Fever (≥38°C / 100.4°F) is your immune system fighting infection. Most fevers in healthy adults resolve in 2–3 days with rest and hydration.',
+    tips: ['Drink fluids steadily (water, ORS, broth)','Paracetamol or ibuprofen reduces discomfort','Wear light clothing — do not pile on blankets','Rest and check temperature every few hours'],
+    severity: 'medium',
+    askBack: 'What is the temperature?',
+    options: [
+        { label: 'Below 38.5°C', response: 'Mild fever. Rest, fluids, paracetamol if uncomfortable. No medication needed if you feel okay — fever helps fight infection.' },
+        { label: '38.5–39.5°C', response: 'Moderate fever. Take paracetamol/ibuprofen. Drink ORS. Monitor every 4 hours. See a doctor if it persists past 3 days or other symptoms develop.' },
+        { label: 'Above 39.5°C', response: '🚨 High fever. Take paracetamol now and seek medical care, especially if combined with stiff neck, severe headache, rash, confusion, or breathing difficulty.' },
+        { label: 'With other symptoms', response: 'Tell me what else — cough, rash, headache, body aches, stomach issues? Combination matters for diagnosis.' }
+    ],
+    warn: 'See a doctor for fever >3 days, rash, stiff neck, confusion, or trouble breathing.'
+},
+{
+    keywords: ['cold','runny nose','stuffy nose','nasal congestion','sneezing','blocked nose'],
+    title: 'Common Cold',
+    response: 'Colds are caused by viruses (mostly rhinovirus). Symptoms peak at days 2–3 and resolve in 7–10 days. No cure — supportive care only.',
+    tips: ['Rest, hydrate','Saline nasal spray for congestion','Honey + warm water for throat','Steam inhalation','Vitamin C and zinc may shorten duration'],
+    severity: 'low',
+    askBack: 'How long have you had it?',
+    options: [
+        { label: '1–3 days', response: 'Peak phase. Symptoms will worsen briefly then improve. Stay home, hydrate, sleep more than usual. No antibiotics needed.' },
+        { label: '4–7 days', response: 'Should be improving. If worse, watch for sinus infection (facial pain) or chest infection (productive cough, fever).' },
+        { label: 'Over 10 days', response: 'See a doctor — could be bacterial sinusitis, allergies, or another infection layered on top.' }
+    ],
+    warn: 'See a doctor for high fever, facial pain, or worsening symptoms after day 7.'
+},
+{
+    keywords: ['sore throat','throat pain','throat hurts','throat burning','tonsil','tonsillitis','strep'],
+    title: 'Sore Throat',
+    response: 'Most sore throats are viral and resolve in 5–7 days. Strep (bacterial) causes high fever, swollen tonsils with white patches — needs antibiotics.',
+    tips: ['Gargle warm salt water 3× daily','Honey + warm tea','OTC throat lozenges or numbing spray','Avoid cold drinks','Rest your voice'],
+    severity: 'low',
+    askBack: 'Any other symptoms?',
+    options: [
+        { label: 'Just throat pain', response: 'Likely viral. Salt-water gargle, honey, paracetamol. Should improve in 3–5 days.' },
+        { label: 'High fever + white patches', response: 'Likely strep throat. See a doctor — needs antibiotic treatment. Without it, risk of complications (rheumatic fever).' },
+        { label: 'Difficulty swallowing/breathing', response: '🚨 Severe swelling can block the airway. Go to A&E now — especially if drooling, voice change, or one-sided neck swelling.' }
+    ],
+    warn: 'Go to A&E for difficulty breathing or swallowing, drooling, or severe one-sided pain.'
+},
+{
+    keywords: ['flu','influenza','body ache','muscle ache','muscle pain','aching all over','flu symptoms'],
+    title: 'Flu (Influenza)',
+    response: 'Flu hits suddenly — high fever, severe body aches, fatigue, dry cough. More intense than a cold. Recovery: 1–2 weeks. Higher risk in elderly and immunocompromised.',
+    tips: ['Bed rest 2–3 days minimum','Fluids: water, broth, electrolytes','Paracetamol for fever and aches','Antiviral (Tamiflu) works best <48h','Annual flu vaccine prevents it'],
+    severity: 'medium',
+    askBack: 'When did symptoms start?',
+    options: [
+        { label: 'Less than 48 hours', response: 'See a GP today — antiviral medication (oseltamivir) is most effective started early. It cuts illness duration by 1–2 days.' },
+        { label: '2–5 days', response: 'Past antiviral window. Focus on rest, fluids, paracetamol. Should peak by day 3–4 and improve by day 7.' },
+        { label: 'Over a week, not improving', response: 'See a doctor. Possible secondary bacterial infection (pneumonia) — especially if cough worsens or fever returns.' }
+    ],
+    warn: 'Seek care for breathing difficulty, chest pain, confusion, severe vomiting, or relapse after recovery.'
+},
+{
+    keywords: ['diabetes','blood sugar','glucose','insulin','diabetic','hyperglycemia','hypoglycemia','low blood sugar','high blood sugar','a1c','hba1c'],
+    title: 'Diabetes',
+    response: 'Diabetes affects blood glucose regulation. Type 1: needs insulin. Type 2: managed with diet, exercise, and medication. Symptoms: thirst, frequent urination, fatigue, blurred vision.',
+    tips: ['Monitor blood glucose regularly (target 80–130 mg/dL fasting)','Low-glycemic, portion-controlled diet','Exercise 150 min/week','Never skip medications','Annual eye/kidney/foot checks'],
+    severity: 'high',
+    askBack: 'What do you want to know?',
+    options: [
+        { label: 'Type 1 vs Type 2', response: 'Type 1: autoimmune, body destroys insulin-producing cells. Usually diagnosed young. Always needs insulin. Type 2: insulin resistance, often linked to weight/lifestyle. Usually adult-onset. Managed with diet, oral meds, sometimes insulin.' },
+        { label: 'Diet for diabetes', response: 'Focus: low-glycemic carbs (oats, lentils, brown rice), lean protein, vegetables, healthy fats. Avoid: sugary drinks, white bread, sweets, fruit juice. Eat at consistent times. Portion control matters more than "no carbs".' },
+        { label: 'Low blood sugar (hypo)', response: 'Symptoms: shaking, sweating, confusion, hunger. Treat immediately: 4 glucose tablets, 1/2 cup juice, or 3 sugar packets. Recheck in 15 min. If unconscious — emergency, glucagon injection.' },
+        { label: 'When is it an emergency?', response: '🚨 DKA (diabetic ketoacidosis): fruity breath, deep rapid breathing, vomiting, confusion. Hypoglycemia with confusion/unconsciousness. Both need emergency care.' }
+    ],
+    warn: 'Hypoglycemia is acute emergency — fast-acting sugar immediately. DKA (vomiting, fruity breath) = call emergency.'
+},
+{
+    keywords: ['blood pressure','hypertension','high bp','low bp','hypotension','bp','systolic','diastolic'],
+    title: 'Blood Pressure',
+    response: 'Normal BP: ~120/80 mmHg. Hypertension (>130/80) raises risk of heart attack, stroke, and kidney disease — usually no symptoms. Hypotension (<90/60) can cause dizziness.',
+    tips: ['Reduce sodium (<2g/day)','Aerobic exercise 150 min/week','Limit alcohol','Manage stress','Take medications consistently — never stop abruptly'],
+    severity: 'high',
+    askBack: 'What is your reading?',
+    options: [
+        { label: 'Below 120/80', response: 'Optimal. Maintain healthy lifestyle. Recheck annually if no risk factors.' },
+        { label: '120–139 / 80–89', response: 'Elevated to stage 1 hypertension. Lifestyle changes are first-line: reduce salt, exercise, lose 5–10% weight if overweight, limit alcohol. Recheck in 3 months.' },
+        { label: '140–179 / 90–109', response: 'Stage 2 hypertension. Medication usually needed alongside lifestyle. See a GP within 1–2 weeks.' },
+        { label: '180/120 or higher', response: '🚨 Hypertensive crisis. If you have chest pain, severe headache, or vision changes — call emergency services. Otherwise, see a doctor today.' }
+    ],
+    warn: 'BP ≥180/120 with symptoms = call emergency. Never stop antihypertensives suddenly.'
+},
+{
+    keywords: ['chest pain','chest tightness','chest pressure','chest hurts','chest discomfort','heart pain','tight chest'],
+    title: 'Chest Pain',
+    response: 'Chest pain can be muscular, reflux, anxiety, or cardiac. Any new unexplained chest pain needs evaluation. Cardiac causes must always be ruled out.',
+    tips: ['Note location, character, duration','Check for arm/jaw radiation','Watch for breathlessness, sweating, nausea','Sit upright, rest, no exertion'],
+    severity: 'emergency',
+    askBack: 'Describe the pain:',
+    options: [
+        { label: 'Sharp, on movement/breathing', response: 'Likely musculoskeletal (costochondritis) or pleuritic. Usually not cardiac. Ibuprofen helps. See a GP if persistent.' },
+        { label: 'Burning, after meals', response: 'Likely acid reflux (GERD). Antacids help short-term. Avoid lying down after meals, reduce coffee/spicy/fatty food. PPI like omeprazole if frequent.' },
+        { label: 'Pressure/squeezing, spreading', response: '🚨 Possible heart attack. Call 112/911 NOW. Chew aspirin 300mg if not allergic. Sit, rest. Do not drive yourself.' },
+        { label: 'With racing heart, anxiety', response: 'Could be panic attack — peaks in 10 min, includes hyperventilation, tingling. But cardiac causes must be ruled out first if it is your first time. Call a doctor.' }
+    ],
+    warn: '🚨 Crushing chest pain + arm/jaw radiation + sweating/nausea = heart attack. Call emergency services now.'
+},
+{
+    keywords: ['tired','fatigue','exhausted','no energy','always sleepy','weakness','lethargy','drained'],
+    title: 'Fatigue',
+    response: 'Fatigue is a symptom, not a diagnosis. Common causes: poor sleep, iron/B12/D deficiency, dehydration, hypothyroidism, depression, or chronic illness.',
+    tips: ['Aim for 7–9 hours sleep consistently','Test iron, B12, vitamin D, thyroid (TSH)','Stay hydrated','Light exercise increases energy','Limit caffeine after 2pm'],
+    severity: 'low',
+    askBack: 'How long has this been going on?',
+    options: [
+        { label: 'A few days', response: 'Likely poor sleep, viral infection, or stress. Prioritize sleep, hydrate, eat well. Should improve within a week.' },
+        { label: '2–4 weeks', response: 'Worth a blood test: iron, ferritin, B12, vitamin D, TSH. These deficiencies are common and easily corrected.' },
+        { label: 'Months, no clear cause', response: 'See a doctor. Possible chronic conditions: thyroid, anaemia, depression, sleep apnea, chronic fatigue syndrome. Needs full evaluation.' },
+        { label: 'With weight loss/night sweats', response: '🚨 Concerning combination. See a GP this week — needs investigation for infection, autoimmune, or other serious causes.' }
+    ],
+    warn: 'Persistent fatigue with weight loss, fever, or night sweats needs medical evaluation.'
+},
+{
+    keywords: ['allergy','allergic','hives','allergic reaction','anaphylaxis','itching','watery eyes','hay fever','pollen'],
+    title: 'Allergy',
+    response: 'Allergies = immune overreaction to harmless substances. Triggers: pollen, dust, pet dander, food, stings. Symptoms: sneezing, itchy eyes, hives, rash, swelling.',
+    tips: ['Identify and avoid triggers','Antihistamines (cetirizine, loratadine) — non-drowsy','Nasal steroid sprays for seasonal','HEPA filters help indoors','Allergy shots can desensitize over time'],
+    severity: 'medium',
+    askBack: 'How severe is it?',
+    options: [
+        { label: 'Mild — sneezing, itchy', response: 'OTC antihistamine (cetirizine 10mg daily). Saline nasal rinse. Avoid trigger if known. Should improve in 30–60 min after dose.' },
+        { label: 'Skin rash / hives', response: 'Antihistamine. Cool compress. Hydrocortisone 1% cream for localized itch. Note new foods/products that could be triggers.' },
+        { label: 'Throat swelling, breathing trouble', response: '🚨 ANAPHYLAXIS — life-threatening. Use EpiPen immediately if available, call 112/911. Lie flat with legs raised. Do not delay.' }
+    ],
+    warn: '🚨 Throat swelling, can\'t breathe, drop in BP = anaphylaxis. EpiPen + emergency now.'
+},
+{
+    keywords: ['asthma','wheezing','shortness of breath','breathless','difficulty breathing','cant breathe','inhaler'],
+    title: 'Asthma / Breathing',
+    response: 'Asthma causes airway inflammation and narrowing — wheeze, cough, chest tightness, breathlessness. Triggers: allergens, exercise, cold, smoke, infections.',
+    tips: ['Reliever inhaler (blue) at first sign','Avoid known triggers','Always carry rescue inhaler','Daily preventer (brown) if prescribed','Peak flow tracking helps control'],
+    severity: 'high',
+    askBack: 'How is your breathing right now?',
+    options: [
+        { label: 'Slight wheeze, can talk normally', response: 'Use reliever inhaler 2 puffs. Sit upright, breathe slowly. Should ease in 10–15 min. If not, repeat.' },
+        { label: 'Hard to talk in sentences', response: '🚨 Moderate–severe attack. 10 puffs of reliever (one every 30–60 sec via spacer). Call emergency if no improvement in 10 min.' },
+        { label: 'Lips/fingers blue, exhausted', response: '🚨 SEVERE — call 112/911 NOW. Continue using inhaler while waiting. This can be fatal without treatment.' }
+    ],
+    warn: '🚨 Cannot speak full sentences, blue lips, reliever not working = call emergency immediately.'
+},
+{
+    keywords: ['skin rash','rash','eczema','psoriasis','dry skin','itchy skin','red skin','dermatitis','urticaria'],
+    title: 'Skin Rash / Eczema',
+    response: 'Rashes have many causes: contact dermatitis, eczema, psoriasis, viral, fungal, heat. Most are not dangerous but uncomfortable.',
+    tips: ['Fragrance-free moisturizer 2× daily','Avoid harsh soaps, hot showers, synthetic fabrics','Cool oatmeal bath for itch','1% hydrocortisone for mild flare','Do not scratch — worsens it'],
+    severity: 'low',
+    askBack: 'What does it look like?',
+    options: [
+        { label: 'Dry, itchy, in folds', response: 'Likely eczema (atopic dermatitis). Moisturize heavily, use mild topical steroid for flares. Identify triggers (soap, stress, food).' },
+        { label: 'Red, after contact with something', response: 'Contact dermatitis. Wash area, identify allergen (jewelry, plants, soaps). Hydrocortisone 1% + antihistamine.' },
+        { label: 'Spreading, with fever', response: 'Could be infection or systemic illness. See a doctor today — especially if rapidly spreading or painful.' },
+        { label: 'Bullseye/target shape', response: '🚨 See a doctor immediately — could be Lyme disease (tick bite) which needs antibiotics, or erythema multiforme.' }
+    ],
+    warn: 'See a doctor for spreading rash, rash with fever, or target/bullseye pattern.'
+},
+{
+    keywords: ['dehydrated','dehydration','not drinking water','thirsty','dry mouth','dark urine'],
+    title: 'Dehydration',
+    response: 'Dehydration: fluid loss exceeds intake. Signs: dark urine, dry mouth, fatigue, dizziness, headache. Adults need 2–3L daily, more in heat or exercise.',
+    tips: ['Sip water steadily through the day','ORS for significant losses','Water-rich foods: cucumber, watermelon, oranges','Avoid alcohol/excess caffeine','Pale yellow urine = well-hydrated'],
+    severity: 'medium',
+    relatedTopics: ['Heatstroke','Diarrhea']
+},
+{
+    keywords: ['cant sleep','insomnia','sleep problem','trouble sleeping','waking up at night','poor sleep','sleep issues','lying awake'],
+    title: 'Insomnia / Sleep',
+    response: 'Insomnia affects 1 in 3 adults. Causes: stress, anxiety, irregular schedule, caffeine, blue light, sleep apnea, depression. Chronic insomnia worsens nearly every health metric.',
+    tips: ['Fix wake-up time first — anchors your clock','No screens 1h before bed','Bedroom cool (~18°C), dark, quiet','No caffeine after 2pm','4-7-8 breathing: inhale 4s, hold 7s, exhale 8s'],
+    severity: 'low',
+    askBack: 'What is the main issue?',
+    options: [
+        { label: 'Cannot fall asleep', response: 'Likely anxiety or hyperarousal. Try: dim lights 1h before bed, no phone in bed, write tomorrow\'s tasks down. CBT-I (therapy) is highly effective. Avoid sleeping pills long-term.' },
+        { label: 'Wake up in middle of night', response: 'Common. Don\'t check the clock. Don\'t lie in bed >20 min — get up, do something boring in dim light, return when sleepy. Avoid alcohol, which disrupts sleep architecture.' },
+        { label: 'Wake too early, can\'t resleep', response: 'Often linked to depression or stress. Cut alcohol. Get morning sunlight. If persistent + low mood, see a doctor.' },
+        { label: 'Loud snoring, wake gasping', response: '🚨 Possible sleep apnea — needs sleep study. Raises risk of heart disease, stroke, diabetes. CPAP treatment is highly effective.' }
+    ],
+    warn: 'Loud snoring + gasping = possible sleep apnea, needs specialist evaluation.'
+},
+{
+    keywords: ['anxiety','anxious','panic attack','panic','nervous','racing heart','palpitation','palpitations','overthinking','constant worry'],
+    title: 'Anxiety',
+    response: 'Anxiety: excessive, hard-to-control worry with physical symptoms (racing heart, breathlessness, sweating, trembling). Panic attacks peak in 10 min — distressing but not physically dangerous.',
+    tips: ['Box breathing: 4s in, 4s hold, 4s out, 4s hold','5-4-3-2-1 grounding technique','Vigorous exercise reduces anxiety as much as medication','Limit caffeine','CBT is gold-standard treatment'],
+    severity: 'medium',
+    askBack: 'What is happening right now?',
+    options: [
+        { label: 'Having a panic attack', response: 'It will pass — peaks in 10 min. Box breathe. Tell yourself: "I am safe. This is anxiety. It will end." Cool water on wrists/face. Move slowly.' },
+        { label: 'Constant worry, can\'t relax', response: 'Generalized anxiety. Daily exercise, sleep, limit caffeine. CBT (therapy) very effective. Medication (SSRIs) helps moderate–severe cases. See a GP.' },
+        { label: 'Health anxiety', response: 'Common and treatable. Avoid Googling symptoms, limit doctor visits to scheduled ones. CBT specifically targets this. Reassurance briefly helps but worsens it long term.' },
+        { label: 'Thoughts of self-harm', response: '🚨 You are not alone. Talk to someone now. iCall (India): 9152987821. Vandrevala: 1860-2662-345. International: befrienders.org. Please reach out.' }
+    ],
+    warn: 'If interfering with daily life or with thoughts of self-harm — seek professional help now.'
+},
+{
+    keywords: ['depression','depressed','hopeless','no motivation','worthless','empty','low mood','mental health','crying','joyless'],
+    title: 'Depression',
+    response: 'Depression is a medical illness — not weakness. Core: persistent low mood, loss of pleasure, fatigue, sleep changes, concentration issues. Highly treatable.',
+    tips: ['Tell someone you trust — isolation worsens it','Exercise 30 min, 3× a week — proven antidepressant effect','Maintain a daily routine','CBT changes thought patterns','Antidepressants help moderate–severe cases'],
+    severity: 'medium',
+    askBack: 'What feels most pressing?',
+    options: [
+        { label: 'Want to find a therapist', response: 'Look for someone trained in CBT or interpersonal therapy. Online options: BetterHelp, Wysa, ePsyClinic (India). Many GPs can refer. First session is for fit — switch if it\'s not right.' },
+        { label: 'Wondering about medication', response: 'Antidepressants (SSRIs like sertraline, escitalopram) help moderate–severe depression. Take 4–6 weeks for full effect. Side effects usually mild and temporary. Not addictive. See a GP.' },
+        { label: 'How to support someone', response: 'Listen without trying to fix. Don\'t say "cheer up" or "others have it worse". Help with practical things (meals, errands). Encourage professional help. Be patient — recovery is slow.' },
+        { label: 'Thoughts of suicide', response: '🚨 Please reach out NOW. iCall (India): 9152987821 (8am-10pm). Vandrevala: 1860-2662-345 (24/7). International: befrienders.org. You are not alone, this is treatable.' }
+    ],
+    warn: '🚨 Suicidal thoughts: iCall 9152987821 | Vandrevala 1860-2662-345 | befrienders.org'
+},
+{
+    keywords: ['covid','coronavirus','covid-19','corona','loss of smell','loss of taste','omicron','positive test'],
+    title: 'COVID-19',
+    response: 'COVID-19 symptoms vary: fever, cough, fatigue, loss of taste/smell, sore throat, body aches, breathlessness. Most recover at home in 1–2 weeks.',
+    tips: ['Isolate at least 5 days from symptom onset','Monitor SpO₂ (≥94% normal)','Rest, hydrate, paracetamol for fever','Ventilate your room','Notify close contacts'],
+    severity: 'medium',
+    askBack: 'What do you need help with?',
+    options: [
+        { label: 'Mild symptoms management', response: 'Rest, fluids, paracetamol. Pulse oximeter to track SpO₂. Eat light. Most people improve by day 7. Day 5–8 is when severe cases worsen — watch closely.' },
+        { label: 'When to seek care', response: 'SpO₂ <94%, breathless at rest, persistent chest pain, confusion, lips turning blue. High-risk (>60, diabetes, immunocompromised) — contact a doctor early.' },
+        { label: 'Long COVID', response: 'Symptoms persisting >12 weeks: fatigue, brain fog, breathlessness, palpitations. Rest is critical — pushing through worsens it. See a doctor for assessment.' },
+        { label: 'When can I stop isolating?', response: 'Most guidance: 5 days from symptom onset + 24h fever-free without paracetamol + improving symptoms. Continue masking around others through day 10.' }
+    ],
+    warn: '🚨 SpO₂ <90%, severe breathlessness, chest pain, confusion = call emergency.'
+},
+{
+    keywords: ['back pain','backache','lower back pain','spine','back hurts','lumbar','upper back'],
+    title: 'Back Pain',
+    response: 'Back pain is among the most common complaints. 90% is non-specific (muscle strain, posture) and resolves in 4–6 weeks.',
+    tips: ['Stay active — bed rest prolongs recovery','Heat for spasm, ice for acute injury','Ibuprofen for pain + inflammation','Strengthen core muscles','Ergonomic chair, screen at eye level'],
+    severity: 'low',
+    askBack: 'How did it start?',
+    options: [
+        { label: 'After lifting/sudden movement', response: 'Likely muscle strain. Ice first 48h, then heat. Stay gently active — no bed rest. Ibuprofen. Should improve in 1–2 weeks.' },
+        { label: 'Gradual, sitting all day', response: 'Postural strain. Stand every 30 min. Stretch hip flexors and chest. Strengthen core (planks, bird-dog). Walk daily.' },
+        { label: 'Pain shooting down leg', response: 'Possible sciatica (nerve compression). Ice/heat, gentle stretches (knee-to-chest), ibuprofen. See a doctor if numbness, weakness, or no improvement in 2 weeks.' },
+        { label: 'After fall or injury', response: 'See a doctor — possible fracture or disc injury. Need exam ± imaging.' },
+        { label: 'With bladder/bowel changes', response: '🚨 Cauda equina syndrome — emergency. Numbness in saddle area, loss of bladder/bowel control. Go to A&E immediately.' }
+    ],
+    warn: '🚨 Loss of bladder/bowel control or numb saddle area = cauda equina, A&E now.'
+},
+{
+    keywords: ['eye strain','eye pain','blurry vision','vision','red eyes','itchy eyes','dry eyes','screen','blurred'],
+    title: 'Eye Strain / Vision',
+    response: 'Digital eye strain causes dryness, blurring, headache, light sensitivity. Reversible with rest. Sudden vision changes are separate, urgent.',
+    tips: ['20-20-20 rule: every 20 min, look 20 feet away for 20 sec','Blink consciously','Lubricating drops (preservative-free)','Reduce brightness, use night mode','Adequate ambient light'],
+    severity: 'low',
+    askBack: 'What kind of issue?',
+    options: [
+        { label: 'Tired, dry from screens', response: '20-20-20 rule. Lubricating drops. Bigger font. Lower brightness. Adequate room lighting. Glasses with anti-glare or blue-light filter may help.' },
+        { label: 'Sudden vision loss/blur', response: '🚨 Possible retinal detachment, stroke, or other emergency. Go to A&E or eye casualty NOW.' },
+        { label: 'Red eye, painful', response: 'Could be infection (conjunctivitis), uveitis, or acute glaucoma. See a doctor today — especially if vision affected, severe pain, or photophobia.' },
+        { label: 'Floaters and flashes', response: '🚨 New flashes/floaters or curtain across vision = urgent eye examination needed. Possible retinal tear/detachment.' }
+    ],
+    warn: 'Sudden vision loss, flashes/floaters, or curtain across vision = urgent eye care.'
+},
+{
+    keywords: ['toothache','tooth pain','dental pain','tooth ache','gum pain','gum swelling','cavity','dental abscess'],
+    title: 'Toothache',
+    response: 'Toothache is usually caries (cavities), cracked tooth, exposed root, or abscess. Pain may be triggered by hot/cold/sweet or be constant and pulsating.',
+    tips: ['Warm salt water rinse','Clove oil — natural analgesic','Ibuprofen — better than paracetamol for dental pain','Avoid hot/cold/sweet triggers','See a dentist soon'],
+    severity: 'medium',
+    askBack: 'How would you describe it?',
+    options: [
+        { label: 'Sharp on hot/cold', response: 'Likely sensitive tooth or small cavity. Sensitive toothpaste. Avoid extremes. See a dentist within a week.' },
+        { label: 'Constant throbbing', response: 'Likely deep cavity or pulpitis. Often needs root canal. Ibuprofen + dentist appointment ASAP. Don\'t delay — gets worse.' },
+        { label: 'Swollen face/gum + fever', response: '🚨 Dental abscess. Antibiotics + drainage needed urgently. Can spread to airway or brain. See a dentist or A&E today.' }
+    ],
+    warn: '🚨 Facial swelling + fever + difficulty swallowing/breathing = dental abscess, urgent care.'
+},
+{
+    keywords: ['nausea','vomiting','sick stomach','stomach ache','stomach pain','stomach hurts','food poisoning','upset stomach','queasy'],
+    title: 'Nausea / Stomach',
+    response: 'Causes: food poisoning, gastroenteritis, motion sickness, medication, pregnancy, stress. Most viral cases resolve in 1–3 days. Main risk: dehydration.',
+    tips: ['Sip clear fluids slowly — ORS, ginger ale, water','BRAT diet when ready: bananas, rice, applesauce, toast','Avoid dairy, fatty, spicy food','Ginger reduces nausea','Rest with head elevated'],
+    severity: 'medium',
+    askBack: 'What\'s happening?',
+    options: [
+        { label: 'After suspect food', response: 'Food poisoning. Usually 6–24h after eating. Should resolve in 24–72h. Hydrate aggressively. Probiotics may help recovery.' },
+        { label: 'With diarrhea, body aches', response: 'Likely viral gastroenteritis ("stomach flu"). 1–3 days. ORS, BRAT diet, rest. Wash hands often — very contagious.' },
+        { label: 'Severe pain, can\'t keep fluids', response: 'See a doctor today. Risk of dehydration. Possible appendicitis if pain in lower right, gallstones if upper right.' },
+        { label: 'Blood in vomit/stool', response: '🚨 Go to A&E. Could be bleeding ulcer, severe infection, or bowel issue.' },
+        { label: 'Severe pain lower right', response: '🚨 Possible appendicitis. Pain that started near navel and shifted to lower right + fever + nausea = surgical emergency.' }
+    ],
+    warn: 'Blood in vomit/stool, severe abdominal pain, signs of dehydration = urgent care.'
+},
+{
+    keywords: ['diarrhea','loose stool','loose motion','frequent stool','watery stool'],
+    title: 'Diarrhea',
+    response: 'Diarrhea (3+ loose stools/day): viral, bacterial, food intolerance, medication. Acute resolves in 2–5 days. Main risk: dehydration.',
+    tips: ['ORS — most important intervention','Bland foods: rice, boiled potatoes, plain crackers','Avoid dairy, raw veg, fatty/spicy','Probiotics shorten recovery','Hand hygiene'],
+    severity: 'medium',
+    relatedTopics: ['Dehydration','Nausea / Stomach']
+},
+{
+    keywords: ['constipation','cant poop','no bowel movement','hard stool','bloated','bloating','straining toilet'],
+    title: 'Constipation',
+    response: 'Constipation (<3 BMs/week or hard stools) usually due to low fiber, dehydration, sedentary lifestyle, or medication side effects.',
+    tips: ['Fiber: fruits, vegetables, whole grains, legumes','Drink 2–3L water daily','Physical activity stimulates gut','Don\'t suppress urge','Lactulose or stool softener for short-term'],
+    severity: 'low',
+    askBack: 'How long has this been going on?',
+    options: [
+        { label: 'Few days', response: 'Increase fiber and water. Walk after meals. Prunes work surprisingly well. Coffee stimulates bowels for many people. Should resolve in 2–3 days.' },
+        { label: 'Weeks, recurrent', response: 'Lifestyle: more fiber (psyllium husk supplement helps), more water, regular exercise. If new medication started, check side effects. Toilet routine: same time daily, feet on a stool.' },
+        { label: 'With blood in stool', response: 'See a doctor. Could be hemorrhoids, fissure, or other cause needing evaluation.' },
+        { label: 'With weight loss/severe pain', response: '🚨 See a doctor urgently — needs investigation for bowel obstruction or serious cause.' }
+    ],
+    warn: 'Blood in stool, weight loss, severe pain, or constipation >3 weeks needs medical evaluation.'
+},
+{
+    keywords: ['heart attack','cardiac arrest','crushing chest pain','radiating arm'],
+    title: '🚨 Heart Attack',
+    response: 'Heart attack: blocked coronary artery starves heart muscle. Every minute = more damage. TIME IS MUSCLE.',
+    tips: ['Call 112 / 911 IMMEDIATELY','Chew aspirin 300mg if not allergic','Position of comfort','Loosen tight clothing','Do NOT drive yourself'],
+    severity: 'emergency',
+    warn: '🚨 EMERGENCY. Symptoms: crushing chest pain, left arm/jaw/back radiation, sweating, breathlessness, sense of doom. Call now.'
+},
+{
+    keywords: ['stroke','facial droop','face drooping','sudden weakness','sudden numbness','slurred speech','arm weakness','fast stroke'],
+    title: '🚨 Stroke',
+    response: 'Brain cells die within minutes. FAST: Face drooping, Arm weakness, Speech difficulty, Time to call emergency.',
+    tips: ['Call 112 / 911 IMMEDIATELY','Note exact time symptoms started — critical','No food or water','Keep person calm and still','tPA treatment within 4.5h dramatically helps'],
+    severity: 'emergency',
+    warn: '🚨 DO NOT WAIT. 1.9 million neurons die per second. Call now.'
+},
+{
+    keywords: ['dizziness','dizzy','vertigo','spinning','lightheaded','balance problem','unsteady','faint','fainting'],
+    title: 'Dizziness / Vertigo',
+    response: 'Many causes: BPPV (most common), labyrinthitis, low BP, dehydration, anaemia, anxiety, medication. BPPV: brief spinning when moving head.',
+    tips: ['Sit/lie down immediately','Move slowly, no sudden head turns','Hydrate','Epley maneuver treats BPPV','Avoid driving during episodes'],
+    severity: 'medium',
+    askBack: 'When does it happen?',
+    options: [
+        { label: 'When I turn my head/lie down', response: 'Likely BPPV — calcium crystals in inner ear. Epley maneuver fixes it (look it up or ask GP). Usually resolves in days–weeks.' },
+        { label: 'When I stand up', response: 'Postural hypotension. Stand slowly, hydrate, increase salt slightly. If on BP medication, mention to GP.' },
+        { label: 'Spinning + nausea, days', response: 'Could be labyrinthitis (inner ear inflammation, often viral). Resolves over 1–3 weeks. Antihistamines help. See GP if severe.' },
+        { label: 'With sudden headache/weakness', response: '🚨 Possible stroke. Call emergency services immediately.' }
+    ],
+    warn: '🚨 Dizziness + sudden severe headache, double vision, facial droop, or arm weakness = call emergency.'
+},
+{
+    keywords: ['cough','coughing','dry cough','wet cough','persistent cough','productive cough','coughing blood','barking cough'],
+    title: 'Cough',
+    response: 'Acute (<3 weeks): usually viral. Subacute (3–8 weeks): post-viral or pertussis. Chronic (>8 weeks): asthma, GERD, post-nasal drip, ACE inhibitor side effect.',
+    tips: ['Honey beats most OTC syrups','Steam inhalation loosens mucus','Elevate head of bed for night cough','Stay hydrated','Avoid smoke, dry air'],
+    severity: 'low',
+    askBack: 'What kind of cough?',
+    options: [
+        { label: 'Dry, tickly', response: 'Common after viral. Honey, steam, lozenges. If on blood pressure meds (ACE inhibitor like ramipril), it can cause dry cough — talk to GP.' },
+        { label: 'Wet, with phlegm', response: 'Productive cough helps clear infection. Hydrate to thin mucus. Steam. If yellow/green phlegm + fever — possible bacterial chest infection, see GP.' },
+        { label: 'With wheeze, breathlessness', response: 'Possible asthma, COPD, or chest infection. See a GP — may need inhaler or antibiotics.' },
+        { label: 'Coughing up blood', response: '🚨 See a doctor today. Even small amounts need investigation.' }
+    ],
+    warn: 'Cough with blood, weight loss, night sweats, or lasting >3 weeks = see a doctor.'
+},
+{
+    keywords: ['cholesterol','high cholesterol','ldl','hdl','triglycerides','lipid profile'],
+    title: 'High Cholesterol',
+    response: 'High LDL deposits in artery walls → atherosclerosis → heart attack/stroke risk. NO symptoms — needs blood test. Target LDL <100 mg/dL.',
+    tips: ['Reduce saturated fat (red meat, full-fat dairy, coconut)','Soluble fiber (oats, beans, fruits)','Exercise 150 min/week — raises HDL','Quit smoking','Statins are highly effective and safe'],
+    severity: 'high',
+    relatedTopics: ['Blood Pressure','Heart Attack','Diabetes']
+},
+{
+    keywords: ['weight','obesity','overweight','bmi','body mass index','lose weight','weight gain','fat','obese'],
+    title: 'Weight / BMI',
+    response: 'BMI = weight (kg) ÷ height (m)². Normal 18.5–24.9, Overweight 25–29.9, Obese ≥30. Underestimates risk in muscular bodies, may overestimate in some ethnicities.',
+    tips: ['Sustainable: 0.5–1 kg/week, 300–500 kcal deficit','Prioritize protein','Reduce ultra-processed food','150 min cardio + 2× strength/week','Sleep 7–9h — affects hunger hormones'],
+    severity: 'medium',
+    askBack: 'What is your goal?',
+    options: [
+        { label: 'Lose weight sustainably', response: 'Calorie deficit + protein priority + strength training. Track for 2 weeks to know your baseline. Walk 8000+ steps. Sleep matters more than people think. Slow + boring beats extreme + temporary.' },
+        { label: 'Build muscle', response: 'Eat at maintenance or slight surplus. Protein 1.6–2.2g/kg body weight. Progressive overload strength training 3–4×/week. Sleep 7–9h. Compound lifts: squat, deadlift, press, row.' },
+        { label: 'Calculate calories', response: 'Use a TDEE calculator (free online). Subtract 300–500 for fat loss, add 200–300 for muscle gain. Track for 2 weeks before adjusting.' },
+        { label: 'Why can\'t I lose weight?', response: 'Common: underestimating calories (especially liquid + condiments), too low protein, too little sleep, too little NEAT (daily movement). Check those before assuming metabolism issues.' }
+    ],
+    warn: 'Consult a doctor before any aggressive weight program if you have existing conditions.'
+},
+{
+    keywords: ['burn','burned','burning skin','scald','scalded','chemical burn','sunburn'],
+    title: 'Burns',
+    response: '1st degree (red): sunburn-like. 2nd degree (blisters): painful. 3rd degree (white/charred, no pain): full-thickness — emergency.',
+    tips: ['Cool running water 20 min — IMMEDIATELY','Do NOT use ice, butter, toothpaste','Cover with clean non-stick dressing','Ibuprofen or paracetamol','Do not pop blisters'],
+    severity: 'medium',
+    askBack: 'How bad is it?',
+    options: [
+        { label: 'Small, red, no blister', response: '1st degree. Cool water 20 min, aloe vera, paracetamol. Heals in 3–7 days without scarring.' },
+        { label: 'Blistered, painful', response: '2nd degree. Cool water, cover with non-stick dressing. Don\'t pop blisters. See a doctor if larger than 3 inches or on face/hands/genitals/joints.' },
+        { label: 'White/charred, no pain', response: '🚨 3rd degree — emergency. Go to A&E immediately. Do not remove stuck clothing. Cover loosely.' },
+        { label: 'Chemical or electrical burn', response: '🚨 A&E immediately. Chemical: rinse 20+ min. Electrical: even small entry wounds can hide deep damage.' }
+    ],
+    warn: 'Go to A&E for: any burn >3 inches, burns to face/hands/genitals/joints, all 3rd-degree, chemical or electrical burns.'
+},
+{
+    keywords: ['fracture','broken bone','broken arm','broken leg','sprain','twisted ankle','swollen ankle','joint injury','fell'],
+    title: 'Fracture / Sprain',
+    response: 'Fracture: bone break. Sprain: ligament injury. Both: pain, swelling, bruising, limited movement. X-ray distinguishes them.',
+    tips: ['RICE: Rest, Ice (20 on/20 off), Compression, Elevation','No weight on injured limb','Ibuprofen for pain + swelling','Splint if possible','Get medical evaluation'],
+    severity: 'medium',
+    askBack: 'Can you bear weight?',
+    options: [
+        { label: 'Yes, mild swelling', response: 'Likely sprain. RICE for 48h, then gentle movement. Should improve in 1–2 weeks. See GP if no improvement in a week.' },
+        { label: 'No, very painful', response: 'Possible fracture. Go to A&E for X-ray. Splint if possible until then. No weight bearing.' },
+        { label: 'Visible deformity', response: '🚨 A&E immediately. Don\'t try to realign — splint as-is, ice, elevate.' },
+        { label: 'Numbness/cold below injury', response: '🚨 Vascular or nerve compromise. A&E now.' }
+    ],
+    warn: 'Visible deformity, can\'t bear weight, numbness, or cold limb = A&E urgently.'
+},
+{
+    keywords: ['pregnancy','pregnant','prenatal','morning sickness','trimester','fetal','fetus','miscarriage','baby','maternity','conception'],
+    title: 'Pregnancy',
+    response: '~40 weeks. Common symptoms: morning sickness (weeks 6–12), fatigue, breast tenderness, mood changes, back pain. Regular prenatal care is critical.',
+    tips: ['Folic acid 400–800 mcg/day from before conception','Attend all antenatal appointments','Avoid alcohol, smoking, raw meat/fish, unpasteurized cheese','Gentle exercise (walking, swimming)','Small frequent meals for nausea'],
+    severity: 'medium',
+    askBack: 'What stage / question?',
+    options: [
+        { label: 'Trying to conceive', response: 'Folic acid now (before conception). Track ovulation. Healthy weight, no smoking, limit alcohol/caffeine. See GP if not pregnant after 12 months trying (6 months if >35).' },
+        { label: 'First trimester (1–13w)', response: 'Highest miscarriage risk. Folic acid, no alcohol/smoking, no soft cheese/raw eggs/raw fish. Morning sickness peaks weeks 8–10. First scan ~12 weeks.' },
+        { label: 'Second trimester (14–27w)', response: 'Usually most comfortable. Anomaly scan ~20 weeks. Start feeling movements ~18–22 weeks. Glucose test ~24–28 weeks.' },
+        { label: 'Third trimester (28–40w)', response: 'Track baby movements daily. Group B strep swab, vaccines (whooping cough). Birth plan, antenatal classes. Signs of labor: contractions, water breaking, "show".' },
+        { label: 'Worrying symptoms', response: '🚨 Heavy bleeding, severe pain, severe headache + vision changes, sudden swelling face/hands, reduced fetal movement (after 28w), fluid leak <37w = call midwife/A&E now.' }
+    ],
+    warn: 'Heavy bleeding, severe pain, headache + vision change, reduced movement = urgent.'
+},
+{
+    keywords: ['stress','stressed','overwhelmed','burnout','overworked','pressure','tension'],
+    title: 'Stress',
+    response: 'Chronic stress raises cortisol, suppresses immunity, disrupts sleep, raises BP, ages cardiovascular system. Major underrecognized health risk.',
+    tips: ['Exercise 30 min/day — most effective stress reducer','Mindfulness 10 min/day','Protect sleep','Identify and address top stressors','Boundaries and saying no'],
+    severity: 'low',
+    relatedTopics: ['Anxiety','Depression','Insomnia / Sleep']
+},
+{
+    keywords: ['vaccination','vaccine','immunization','shot','booster','flu shot','childhood vaccine'],
+    title: 'Vaccination',
+    response: 'Vaccines train the immune system without causing disease. Among the most cost-effective health interventions ever — eradicated smallpox, nearly eliminated polio.',
+    tips: ['Keep records up to date','Annual flu vaccine: especially >65, pregnant, immunocompromised','COVID boosters per national guidance','Travel vaccines: 6–8 weeks before departure','Mild soreness/fever after = normal immune response'],
+    severity: 'low',
+    warn: '🚨 Anaphylaxis after vaccine: difficulty breathing, hives, rapid heartbeat — usually within 15–30 min. Wait at site post-vaccination.'
+},
+{
+    keywords: ['nutrition','diet','healthy eating','vitamins','minerals','protein','carbs','supplements','fiber','calories'],
+    title: 'Nutrition',
+    response: 'Foundation: mostly whole, minimally processed foods. Adequate protein (0.8–1.2g/kg). Plenty of vegetables, fruit, fiber. Healthy fats (olive oil, nuts, fish).',
+    tips: ['Half plate: vegetables and fruit','Quarter: lean protein (legumes, fish, chicken, eggs)','Quarter: whole grains','Water as primary beverage','Common deficiencies in India: vitamin D, B12, iron'],
+    severity: 'low',
+    askBack: 'What\'s your focus?',
+    options: [
+        { label: 'Just want to eat healthier', response: 'Start small: more vegetables every meal, swap refined grains for whole, water instead of sugary drinks, minimize ultra-processed snacks. Don\'t pursue perfect — aim for "mostly".' },
+        { label: 'Vegetarian / vegan', response: 'Watch for: B12 (must supplement if vegan), iron (pair with vitamin C), omega-3 (flaxseed, chia, algae oil), calcium, protein (combine grains + legumes for complete protein).' },
+        { label: 'Should I take supplements?', response: 'Most people need: vitamin D (especially in winter), maybe B12. Test first if possible. Skip multivitamins if eating diverse — money usually wasted. Protein powder useful if not hitting protein targets.' },
+        { label: 'Best diet for weight loss', response: 'The one you\'ll stick to. Protein priority + calorie awareness + whole foods works regardless of label (keto, Mediterranean, etc). Mediterranean has best long-term evidence.' }
+    ]
+},
+{
+    keywords: ['period','menstrual','menstruation','cramps','periods','pms','heavy period','irregular period','dysmenorrhea'],
+    title: 'Periods / Menstrual',
+    response: 'Average cycle 21–35 days, period 3–7 days. Cramps (dysmenorrhea) very common. Heavy or very painful periods may need evaluation.',
+    tips: ['Heat pad on lower abdomen','Ibuprofen — better than paracetamol for cramps','Light exercise reduces cramps','Hydrate, magnesium-rich foods','Track cycles with an app'],
+    severity: 'low',
+    askBack: 'What is the issue?',
+    options: [
+        { label: 'Painful cramps', response: 'Ibuprofen 400mg (start day before period if predictable). Heat pad. Light exercise (walking, yoga). Magnesium + omega-3 may help. If severe — see GP about endometriosis.' },
+        { label: 'Heavy bleeding', response: 'Soaking pad/tampon every 1–2h or clots larger than 2cm = heavy. Iron-rich foods. See GP — could be fibroids, hormonal, or other. Treatments: tranexamic acid, hormonal options.' },
+        { label: 'Irregular periods', response: 'Cycles 21–35 days are normal. Less than 9 periods/year may suggest PCOS, thyroid, stress, low body weight, perimenopause. Track cycles, see GP if persistent.' },
+        { label: 'Severe pain disrupting life', response: 'Possibly endometriosis (often diagnosed late). Track symptoms. Push for referral to gynecologist — needs proper evaluation.' },
+        { label: 'Missed period, possibly pregnant', response: 'Take home pregnancy test. Most accurate from day 1 of missed period. Can be falsely negative if too early — repeat in a week.' }
+    ],
+    warn: 'Soaking through pad/tampon hourly, severe pain disrupting life, periods <21 or >35 days regularly = see GP.'
+},
+{
+    keywords: ['acne','pimples','zits','breakout','skin','blackhead','whitehead','spots'],
+    title: 'Acne',
+    response: 'Caused by clogged pores + oil + bacteria + inflammation. Hormones, stress, genetics drive it. Diet (high glycemic, dairy) may worsen for some.',
+    tips: ['Gentle cleanser 2× daily (don\'t over-wash)','Salicylic acid for blackheads','Benzoyl peroxide for inflamed','Adapalene 0.1% (Differin) is gold standard OTC','Don\'t pick or squeeze'],
+    severity: 'low',
+    askBack: 'What kind?',
+    options: [
+        { label: 'Mild — few pimples', response: 'OTC routine: gentle cleanser, adapalene at night, benzoyl peroxide spot treatment. Sunscreen daily. Patient — takes 8–12 weeks for visible change.' },
+        { label: 'Moderate, persistent', response: 'See a GP/dermatologist. Topical retinoid + benzoyl peroxide combination. Sometimes oral antibiotic short-term. Avoid scrubbing, popping.' },
+        { label: 'Cystic, painful, scarring', response: 'See a dermatologist. May need oral isotretinoin (Accutane) — very effective for severe acne. Spironolactone for hormonal acne in women.' },
+        { label: 'Around mouth/chin (women)', response: 'Often hormonal. Track with cycle. Spironolactone or birth control can help. Dermatologist consultation.' }
+    ]
+},
+{
+    keywords: ['hair loss','hair fall','baldness','thinning hair','shedding','alopecia','receding hairline'],
+    title: 'Hair Loss',
+    response: 'Common causes: genetics (androgenetic alopecia), telogen effluvium (stress, illness, postpartum), iron/thyroid deficiency, alopecia areata.',
+    tips: ['Mild shampoo, don\'t over-wash','Gentle handling — no tight ponytails','Test iron, ferritin, vitamin D, thyroid','Minoxidil 5% (Rogaine) — proven OTC','Manage stress, sleep, protein intake'],
+    severity: 'low',
+    askBack: 'When did it start?',
+    options: [
+        { label: 'Sudden, lots of shedding', response: 'Likely telogen effluvium — triggered by stress, illness, surgery, postpartum, weight loss, medication. Usually starts 2–4 months after trigger. Resolves in 6–9 months.' },
+        { label: 'Gradual thinning over years', response: 'Likely androgenetic (pattern) alopecia. Genetic. Minoxidil (men + women), finasteride (men), spironolactone (women) — see derm. Earlier treatment = better.' },
+        { label: 'Patchy bald spots', response: 'Possible alopecia areata (autoimmune). See a dermatologist — treatable with steroid injections or other options.' },
+        { label: 'With other symptoms', response: 'Get blood work: iron, ferritin (target >70), thyroid (TSH), vitamin D. Common deficiencies cause hair loss.' }
+    ]
+},
+{
+    keywords: ['uti','urinary','urine','urinary tract','burning urine','frequent urination','painful urination','bladder infection'],
+    title: 'UTI (Urinary Tract Infection)',
+    response: 'Bacterial infection of bladder/urethra. Symptoms: burning when peeing, frequent urge, cloudy urine, lower abdominal pain, sometimes blood. Common in women.',
+    tips: ['Drink lots of water','Pee after sex','Wipe front to back','Cranberry may help prevent (not treat)','Antibiotics needed for treatment'],
+    severity: 'medium',
+    askBack: 'What is happening?',
+    options: [
+        { label: 'Mild burning, just started', response: 'Drink lots of water, see GP for urine test. Most UTIs need a 3-day antibiotic course. Don\'t delay — can spread to kidneys.' },
+        { label: 'With back pain + fever', response: '🚨 Possible kidney infection (pyelonephritis). See doctor today — needs longer antibiotic course. Untreated = serious.' },
+        { label: 'Recurrent UTIs', response: 'See GP. Investigation may be needed. Prevention: hydrate, pee after sex, vaginal estrogen for postmenopausal women, sometimes prophylactic antibiotics.' },
+        { label: 'Blood in urine', response: 'See doctor today. Often UTI but other causes need ruling out (stones, tumor).' }
+    ],
+    warn: '🚨 UTI + fever + back pain = kidney infection, urgent care.'
+},
+{
+    keywords: ['ear pain','ear ache','earache','tinnitus','ringing ear','ear infection','blocked ear'],
+    title: 'Ear Pain',
+    response: 'Causes: outer ear (swimmer\'s ear), middle ear (otitis media), eustachian tube dysfunction, wax, referred pain (tooth, jaw).',
+    tips: ['Warm compress','OTC pain reliever','Don\'t insert anything in ear','Olive oil drops for wax','Keep ear dry if outer ear infection'],
+    severity: 'low',
+    askBack: 'What kind?',
+    options: [
+        { label: 'After cold/flu', response: 'Likely middle ear infection. Often viral, resolves on its own. Pain relief, decongestant. See GP if severe, fever, or no improvement in 2–3 days.' },
+        { label: 'After swimming', response: 'Outer ear infection (swimmer\'s ear). Antibiotic ear drops needed. Keep ear dry. See GP.' },
+        { label: 'Ringing (tinnitus)', response: 'Common, often due to noise exposure. Avoid loud sounds, manage stress. Persistent — see GP/audiologist. Most learn to tune it out over time.' },
+        { label: 'Sudden hearing loss', response: '🚨 See ENT urgently — sudden hearing loss may be treatable if caught within 72h.' }
+    ],
+    warn: 'Sudden hearing loss = urgent ENT. Severe ear pain + fever = see GP.'
+},
+{
+    keywords: ['sinus','sinusitis','sinus infection','facial pain','sinus pressure'],
+    title: 'Sinusitis',
+    response: 'Sinus inflammation, often after cold. Symptoms: facial pain/pressure, congestion, thick discharge, reduced smell. Most cases viral, resolve in 7–10 days.',
+    tips: ['Saline nasal rinse — most effective','Steam inhalation','Decongestants short-term (max 3 days)','Warm compress on face','Stay hydrated'],
+    severity: 'low',
+    askBack: 'How long?',
+    options: [
+        { label: 'Less than 10 days', response: 'Almost certainly viral. Saline rinse, steam, paracetamol. Don\'t need antibiotics. Should resolve naturally.' },
+        { label: '10+ days, worsening', response: 'Possible bacterial sinusitis. See GP — antibiotics may be needed. Continue saline rinse.' },
+        { label: 'Severe pain, high fever', response: 'See GP today — severe bacterial infection.' },
+        { label: 'Vision changes / face swelling', response: '🚨 A&E — possible serious complication.' }
+    ],
+    warn: 'Vision changes, face swelling, severe headache = urgent care.'
+},
+{
+    keywords: ['heart palpitations','palpitations','irregular heartbeat','heart racing','heart skipping','arrhythmia'],
+    title: 'Heart Palpitations',
+    response: 'Sensation of heart racing, fluttering, or skipping. Often benign (stress, caffeine, dehydration), but can indicate arrhythmia. Worth investigating if frequent.',
+    tips: ['Reduce caffeine, alcohol','Stay hydrated','Manage stress','Sleep well','Track when they happen and triggers'],
+    severity: 'medium',
+    askBack: 'How often / what context?',
+    options: [
+        { label: 'Occasional, with caffeine/stress', response: 'Likely benign ectopic beats. Reduce triggers. If concerning, GP can do ECG.' },
+        { label: 'Frequent, lasting minutes', response: 'See GP — needs ECG, possibly Holter monitor (24h ECG). Could be SVT, AF, or other arrhythmia. Treatable.' },
+        { label: 'With dizziness, fainting', response: '🚨 See doctor urgently — call emergency if fainting. Could be serious arrhythmia.' },
+        { label: 'With chest pain, breathlessness', response: '🚨 Call emergency services. Possible cardiac event.' }
+    ],
+    warn: '🚨 Palpitations + chest pain + breathlessness or fainting = call emergency.'
+},
+{
+    keywords: ['thyroid','hypothyroid','hyperthyroid','tsh','thyroxine','goitre','goiter'],
+    title: 'Thyroid',
+    response: 'Thyroid regulates metabolism. Hypothyroid (low): fatigue, weight gain, cold, depression, dry skin. Hyperthyroid (high): weight loss, anxiety, heat intolerance, palpitations.',
+    tips: ['Blood test: TSH (+ free T4 if abnormal)','Treat with thyroxine (hypo) or antithyroid meds (hyper)','Take thyroxine on empty stomach, 30+ min before food','Annual monitoring','Symptoms can take 6 weeks to improve after starting treatment'],
+    severity: 'medium',
+    relatedTopics: ['Fatigue','Weight / BMI']
+},
+{
+    keywords: ['anaemia','anemia','iron deficiency','low iron','low hemoglobin','hemoglobin','low haemoglobin','ferritin'],
+    title: 'Anaemia / Iron Deficiency',
+    response: 'Low hemoglobin reduces oxygen delivery. Symptoms: fatigue, breathlessness, pale, hair loss, brittle nails, restless legs, ice cravings (pica).',
+    tips: ['Test iron, ferritin (target >70), B12, folate','Iron-rich foods: red meat, lentils, spinach, fortified cereals','Vitamin C improves iron absorption','Avoid tea/coffee with iron','Iron supplement if deficient — takes 2–3 months'],
+    severity: 'medium',
+    askBack: 'What\'s your situation?',
+    options: [
+        { label: 'Confirmed low iron', response: 'Iron supplement (ferrous sulfate 200mg). Take with vitamin C, away from tea/coffee/dairy. Side effects (nausea, constipation) common — try alternate-day dosing. Recheck in 3 months.' },
+        { label: 'Suspect it, never tested', response: 'Get blood test: full blood count + ferritin (more sensitive than hemoglobin alone). Common in menstruating women, vegetarians, athletes.' },
+        { label: 'Vegetarian/vegan, prevention', response: 'Eat iron-rich plant foods (lentils, chickpeas, tofu, fortified cereals, dark leafy greens) with vitamin C source. Test annually if heavy periods.' }
+    ]
+},
+{
+    keywords: ['memory','brain fog','forgetful','concentration','focus','can\'t think','foggy'],
+    title: 'Brain Fog / Memory',
+    response: 'Brain fog: poor concentration, slow thinking, forgetfulness. Common causes: poor sleep, stress, anxiety, hormones, post-viral, B12/D deficiency, medication side effects.',
+    tips: ['Prioritize sleep (7–9h)','Regular exercise','Hydrate','Test B12, D, thyroid','Reduce ultra-processed food'],
+    severity: 'low',
+    askBack: 'What might be the cause?',
+    options: [
+        { label: 'After illness (post-viral)', response: 'Common after COVID, flu, mono. Rest more than feels needed — pushing through worsens it. Resolves slowly over weeks–months.' },
+        { label: 'Chronic stress / poor sleep', response: 'Most common cause. Address sleep first — single biggest impact. Cut alcohol, limit caffeine after 2pm, exercise, mindfulness.' },
+        { label: 'Worsening over months/years', response: 'See GP. Test thyroid, B12, vitamin D, depression screen. Ages 50+: discuss memory concerns properly with a doctor.' }
+    ]
+},
+{
+    keywords: ['joint pain','arthritis','knee pain','shoulder pain','hip pain','rheumatoid','osteoarthritis','stiff joints'],
+    title: 'Joint Pain / Arthritis',
+    response: 'Osteoarthritis: wear-and-tear, worsens with use. Rheumatoid: autoimmune, morning stiffness >30 min, multiple joints. Gout: sudden, severe (often big toe).',
+    tips: ['Stay active — gentle exercise helps OA','Lose weight (10% reduction = big knee benefit)','Heat for stiffness, ice for swelling','Ibuprofen short-term','Strength training around joint'],
+    severity: 'low',
+    askBack: 'What kind of pain?',
+    options: [
+        { label: 'One joint, after activity', response: 'Likely osteoarthritis or overuse. Rest, ice, ibuprofen, gradual return. Strengthen surrounding muscles. See GP if no improvement in 2 weeks.' },
+        { label: 'Multiple joints, morning stiffness', response: 'Possible rheumatoid arthritis. See GP for blood tests (RF, anti-CCP, ESR, CRP). Early treatment prevents joint damage.' },
+        { label: 'Sudden, hot, swollen joint', response: 'Possible gout, septic arthritis, or pseudogout. See GP today — septic joint is emergency.' },
+        { label: 'After injury', response: 'RICE first 48h. If can\'t bear weight or visible deformity, A&E for X-ray.' }
+    ],
+    warn: '🚨 Hot, red, very painful joint with fever = possible septic joint, urgent care.'
+},
+{
+    keywords: ['nosebleed','bleeding nose','epistaxis'],
+    title: 'Nosebleed',
+    response: 'Common, usually harmless. Caused by dry air, picking, allergies, blowing too hard. Most stop in 10–15 min with proper technique.',
+    tips: ['Lean FORWARD (not back)','Pinch soft part of nose firmly for 10 min','Breathe through mouth','Ice on bridge of nose','Don\'t blow nose for several hours after'],
+    severity: 'low',
+    warn: 'See doctor if: lasts >20 min despite pressure, after head injury, very heavy, recurrent, on blood thinners.'
+},
+{
+    keywords: ['choking','can\'t breathe choking','heimlich','airway blocked','food stuck'],
+    title: '🚨 Choking',
+    response: 'Complete airway obstruction is fatal in minutes. Universal sign: hands at throat. If can cough/speak — encourage coughing. If can\'t — act immediately.',
+    tips: ['Encourage coughing if possible','5 back blows between shoulder blades','5 abdominal thrusts (Heimlich)','Repeat until cleared or unconscious','If unconscious: CPR + call emergency'],
+    severity: 'emergency',
+    warn: '🚨 Cannot cough/speak/breathe = act NOW. Call emergency. After resolution, get checked even if breathing normalizes.'
+},
+{
+    keywords: ['cpr','resuscitation','cardiac arrest','heart stopped','aed','defibrillator'],
+    title: 'CPR Basics',
+    response: 'Adult CPR: hands-only is fine for untrained. 100–120 compressions/min, depth 5–6 cm (2 in), center of chest. Don\'t stop until help arrives.',
+    tips: ['Call emergency first (or shout for someone to)','Push HARD and FAST in center of chest','Lock elbows, use body weight','Beat of "Stayin\' Alive" matches rate','Use AED as soon as available — follow voice prompts'],
+    severity: 'emergency',
+    warn: 'CPR doubles–triples survival from cardiac arrest. Imperfect CPR is far better than none. Act.'
+},
+{
+    keywords: ['quit smoking','stop smoking','nicotine','smoking','cigarettes','tobacco'],
+    title: 'Quitting Smoking',
+    response: 'Most effective single thing you can do for health. Within 20 min: heart rate drops. Within 1 year: heart attack risk halves. Within 10 years: lung cancer risk halves.',
+    tips: ['Set a quit date','Combine: nicotine replacement (patch + gum) doubles success','Varenicline (Champix) most effective medication','Behavioral support adds ~30% to success','Plan for triggers'],
+    severity: 'low',
+    askBack: 'Where are you?',
+    options: [
+        { label: 'Thinking about quitting', response: 'Identify your reasons. Set a date in next 2 weeks. Tell people. Plan triggers. Most people try several times before succeeding — relapse is part of the process, not failure.' },
+        { label: 'Just quit, struggling', response: 'Cravings peak at 3 days, ease by 2 weeks. NRT (patch + gum/lozenge) reduces cravings significantly. Avoid alcohol triggers initially. Each craving lasts ~3 min — distract.' },
+        { label: 'Failed before, want to try again', response: 'Most quit attempts fail — average successful quitter tried 6+ times. Each attempt teaches you. Combine medication (NRT or varenicline) with behavioral support — much higher success.' }
+    ]
+},
+{
+    keywords: ['alcohol','drinking','alcoholism','hangover','liver','quit drinking'],
+    title: 'Alcohol & Health',
+    response: 'No fully safe level. Risks rise with intake. UK guidance: ≤14 units/week, spread over 3+ days. 1 unit = small glass wine, half pint beer.',
+    tips: ['Several alcohol-free days per week','Track actual intake honestly','Hydrate between drinks','Eat before/while drinking','Cut back gradually if heavy drinker — sudden stop can be dangerous'],
+    severity: 'medium',
+    askBack: 'What is the question?',
+    options: [
+        { label: 'Hangover treatment', response: 'Hydration (water + electrolytes), paracetamol (NOT ibuprofen — stomach), eat carbs, sleep. Best prevention: drink less, water between drinks, eat before.' },
+        { label: 'Reducing intake', response: 'Track first to know baseline. Plan alcohol-free days. Switch to lower ABV. Make first drink non-alcoholic. Address triggers (stress, boredom, social pressure).' },
+        { label: 'Worried I drink too much', response: 'AUDIT-C screening (online). Heavy/dependent drinking — talk to GP before stopping suddenly (withdrawal can be dangerous). Treatment options exist and work.' },
+        { label: 'Quitting completely', response: 'If heavy daily drinker, see a GP first — alcohol withdrawal can cause seizures. AA, SMART Recovery, Naltrexone, Acamprosate all options. You don\'t have to do it alone.' }
+    ],
+    warn: 'Heavy daily drinkers: never stop suddenly without medical advice — risk of seizures and DTs.'
+},
+{
+    keywords: ['heatstroke','heat exhaustion','overheating','heat stroke','too hot'],
+    title: 'Heat Exhaustion / Heatstroke',
+    response: 'Heat exhaustion: heavy sweating, weakness, headache, nausea. Heatstroke: temp >40°C, confusion, no sweating, hot dry skin — life-threatening.',
+    tips: ['Move to cool place','Cool water + electrolytes','Cool body: damp towels, fan, cold packs in armpits/groin','Lie down, elevate legs','Loosen clothes'],
+    severity: 'high',
+    warn: '🚨 Heatstroke (confusion, no sweat, hot dry skin, temp >40°C) = call emergency. Cool aggressively while waiting.'
+},
+{
+    keywords: ['snake bite','bee sting','wasp sting','insect bite','spider bite','tick bite'],
+    title: 'Bites & Stings',
+    response: 'Most stings cause local pain/swelling only. Systemic reactions (anaphylaxis) are emergencies. Snake bites in India (cobra, krait, viper) need antivenom.',
+    tips: ['Bee sting: scrape stinger out (don\'t squeeze)','Cool compress, antihistamine, paracetamol','Tick: remove with tweezers close to skin, pull straight','Snake bite: keep still, bitten part below heart, A&E urgently','Allergy history: carry EpiPen'],
+    severity: 'medium',
+    warn: '🚨 Throat swelling, breathing difficulty, large body reaction = anaphylaxis, EpiPen + emergency. Snake bite in India = emergency, even if no symptoms yet.'
+},
+{
+    keywords: ['paracetamol','tylenol','acetaminophen','ibuprofen','advil','aspirin','painkiller','pain reliever','medicine'],
+    title: 'Common Painkillers',
+    response: 'Paracetamol: pain + fever, gentle on stomach, max 4g/day. Ibuprofen: pain + inflammation, with food, watch stomach/kidneys. Aspirin: blood-thinning, used in heart disease.',
+    tips: ['Paracetamol: max 1g every 4–6h, max 4g/day (less if liver issues)','Ibuprofen: 200–400mg every 6–8h with food, avoid in kidney issues, ulcers, heart failure','Don\'t exceed doses — paracetamol overdose is leading cause of liver failure','Always check labels — many cold meds contain paracetamol'],
+    severity: 'low',
+    askBack: 'Which question?',
+    options: [
+        { label: 'Which to use when?', response: 'Headache, fever: paracetamol first. Period cramps, dental, joint: ibuprofen better (anti-inflammatory). Both can be combined safely (different mechanisms). Aspirin: avoid in kids, used for heart prevention only with doctor advice.' },
+        { label: 'Maximum doses', response: 'Paracetamol adult: 1g (2 × 500mg) every 4–6h, max 4g (8 tablets) in 24h. Less if liver issues, low body weight, malnourished. Ibuprofen: 400mg every 6–8h, max 2.4g/day. Always check other meds for hidden paracetamol.' },
+        { label: 'Side effects to know', response: 'Paracetamol: liver damage if overdosed. Ibuprofen: stomach ulcers, kidney issues, raises BP, worsens heart failure, asthma trigger in some. Long-term ibuprofen use needs medical review.' }
+    ],
+    warn: 'Paracetamol overdose may show no symptoms early but cause liver failure — A&E urgently if exceeded.'
+},
+{
+    keywords: ['exercise','workout','fitness','cardio','strength training','training','gym','running','steps'],
+    title: 'Exercise',
+    response: 'WHO guidelines: 150–300 min moderate cardio + 2× strength training per week. Even short bouts help. Movement throughout the day matters too (NEAT).',
+    tips: ['Walk 7000–10000 steps daily','Strength: 2× compound lifts/week','Find something enjoyable — sustainable beats optimal','Progressive overload — gradually increase','Rest is when adaptation happens'],
+    severity: 'low',
+    askBack: 'What\'s the goal?',
+    options: [
+        { label: 'Just starting', response: 'Walk daily — easy, effective. Add 2× simple strength (push-ups, squats, rows) per week. Don\'t exceed 10% increase per week. Consistency > intensity.' },
+        { label: 'General fitness', response: '3× cardio (30+ min, mix moderate + 1× harder) + 2× strength + daily walking. Mix activities you enjoy. Track sleep + recovery — both critical.' },
+        { label: 'Build muscle', response: 'Progressive overload strength training 3–5×/week. Compound lifts (squat, deadlift, bench, row, overhead press). Eat enough protein (1.6–2.2g/kg). Sleep 7–9h. Patience — months not weeks.' },
+        { label: 'Endurance / running', response: 'Build slowly — 80% easy/conversational pace, 20% hard. Strength training 2×/week reduces injuries. Don\'t skip rest days. Increase weekly mileage by ~10%.' }
+    ]
+}
+];
+
+// ── Match Engine ───────────────────────────────────────────────────────────────
+function matchInput(input) {
+    const lower = input.toLowerCase();
+    let best = null, bestScore = 0;
+    for (const entry of KB) {
+        let score = 0;
+        for (const kw of entry.keywords) {
+            if (lower.includes(kw)) score += kw.split(' ').length * 2 + 1;
+        }
+        if (score > bestScore) { bestScore = score; best = entry; }
+    }
+    return bestScore > 0 ? best : null;
+}
+
+function getSuggestions(input) {
+    const lower = input.toLowerCase();
+    const words = lower.split(/\s+/).filter(w => w.length > 2);
+    return KB.map(entry => {
+        let score = 0;
+        for (const kw of entry.keywords) {
+            for (const w of words) {
+                if (kw.includes(w) || w.includes(kw.split(' ')[0])) score++;
+            }
+        }
+        return { entry, score };
+    }).filter(x => x.score > 0).sort((a, b) => b.score - a.score).slice(0, 4);
+}
+
+function findEntryByTitle(title) {
+    return KB.find(e => e.title === title);
+}
+
+// ── UI ──────────────────────────────────────────────────────────────────────────
+function now() { return new Date().toLocaleTimeString([], { hour: '2-digit', minute: '2-digit' }); }
+function escHtml(s) { return String(s).replace(/&/g,'&amp;').replace(/</g,'&lt;').replace(/>/g,'&gt;').replace(/"/g,'&quot;').replace(/'/g,'&#39;'); }
+function scrollBottom() { const c = document.getElementById('chat'); c.scrollTop = c.scrollHeight; }
+function sevClass(s) { return ({low:'sev-low',medium:'sev-medium',high:'sev-high',emergency:'sev-emergency'})[s] || 'sev-low'; }
+function sevLabel(s) { return ({low:'Low concern',medium:'Moderate',high:'High concern',emergency:'Emergency'})[s] || 'Low'; }
+
+function clearWelcome() {
+    const w = document.querySelector('.welcome');
+    if (w) w.remove();
+}
+
+function addUserMsg(text) {
+    clearWelcome();
+    const c = document.getElementById('chat');
+    const d = document.createElement('div');
+    d.className = 'msg user';
+    d.innerHTML = `<div class="av user">ME</div><div class="bw"><div class="bub">${escHtml(text)}</div><span class="ts">${now()}</span></div>`;
+    c.appendChild(d);
+    scrollBottom();
+}
+
+function addBotMsg(entry) {
+    const c = document.getElementById('chat');
+    const d = document.createElement('div');
+    d.className = 'msg bot';
+    const isEmg = entry.severity === 'emergency';
+    const tipsHtml = entry.tips ? `<div class="tips">${entry.tips.map(t => `<div class="tip">${escHtml(t)}</div>`).join('')}</div>` : '';
+    const warnHtml = entry.warn ? `<div class="warn${isEmg ? ' emg' : ''}">${escHtml(entry.warn)}</div>` : '';
+    let askBackHtml = '';
+    if (entry.askBack && entry.options) {
+        const optsHtml = entry.options.map((opt, i) =>
+            `<button class="opt" onclick="handleOption('${escHtml(entry.title)}', ${i})">${escHtml(opt.label)}</button>`
+        ).join('');
+        askBackHtml = `<div class="askback"><div class="askback-q">${escHtml(entry.askBack)}</div><div class="opts">${optsHtml}</div></div>`;
+    }
+    let relatedHtml = '';
+    if (entry.relatedTopics && entry.relatedTopics.length > 0) {
+        const rels = entry.relatedTopics.map(t => `<button class="opt" onclick="sendChip('Tell me about ${escHtml(t)}')">${escHtml(t)}</button>`).join('');
+        relatedHtml = `<div class="related"><div class="related-label">Related topics</div><div class="opts">${rels}</div></div>`;
+    }
+    d.innerHTML = `
+        <div class="av bot">M</div>
+        <div class="bw">
+            <div class="bot-title-row">
+                <span class="bot-title">${escHtml(entry.title)}</span>
+                <span class="sev ${sevClass(entry.severity)}">${sevLabel(entry.severity)}</span>
+            </div>
+            <div class="bub${isEmg ? ' emg' : ''}">
+                <p>${escHtml(entry.response)}</p>
+                ${tipsHtml}
+                ${warnHtml}
+                ${askBackHtml}
+                ${relatedHtml}
+            </div>
+            <span class="ts">${now()}</span>
+        </div>`;
+    c.appendChild(d);
+    scrollBottom();
+}
+
+function addOptionResponse(label, responseText) {
+    const c = document.getElementById('chat');
+    const d = document.createElement('div');
+    d.className = 'msg bot';
+    const isEmg = /🚨/.test(responseText);
+    d.innerHTML = `
+        <div class="av bot">M</div>
+        <div class="bw">
+            <div class="bub${isEmg ? ' emg' : ''}">
+                <p>${escHtml(responseText)}</p>
+            </div>
+            <span class="ts">${now()}</span>
+        </div>`;
+    c.appendChild(d);
+    scrollBottom();
+}
+
+function addFallback(input) {
+    clearWelcome();
+    const c = document.getElementById('chat');
+    const d = document.createElement('div');
+    d.className = 'msg bot';
+    const suggs = getSuggestions(input);
+    const suggHtml = suggs.length > 0
+        ? suggs.map(s => `<button class="opt" onclick="sendChip('Tell me about ${escHtml(s.entry.title)}')">${escHtml(s.entry.title)}</button>`).join('')
+        : KB.slice(0, 6).map(e => `<button class="opt" onclick="sendChip('Tell me about ${escHtml(e.title)}')">${escHtml(e.title)}</button>`).join('');
+    d.innerHTML = `
+        <div class="av bot">M</div>
+        <div class="bw">
+            <div class="bub">
+                <p>I couldn't find a specific match. Did you mean one of these?</p>
+                <div class="opts" style="margin-top:8px;">${suggHtml}</div>
+                <div class="warn">Try describing symptoms in plain words. For personalized advice, see a healthcare professional.</div>
+            </div>
+            <span class="ts">${now()}</span>
+        </div>`;
+    c.appendChild(d);
+    scrollBottom();
+}
+
+function showTyping() {
+    const c = document.getElementById('chat');
+    const d = document.createElement('div');
+    d.className = 'typing'; d.id = 'typing';
+    d.innerHTML = `<div class="av bot">M</div><div class="tbub"><div class="tdot"></div><div class="tdot"></div><div class="tdot"></div></div>`;
+    c.appendChild(d);
+    scrollBottom();
+}
+
+function hideTyping() { const el = document.getElementById('typing'); if (el) el.remove(); }
+
+// ── Send ───────────────────────────────────────────────────────────────────────
+function sendMessage() {
+    const inp = document.getElementById('userInput');
+    const text = inp.value.trim();
+    if (!text) return;
+    inp.value = '';
+    addUserMsg(text);
+    showTyping();
+    const delay = 500 + Math.random() * 500;
+    setTimeout(() => {
+        hideTyping();
+        const m = matchInput(text);
+        if (m) addBotMsg(m); else addFallback(text);
+    }, delay);
+}
+
+function sendChip(text) {
+    document.getElementById('userInput').value = text;
+    sendMessage();
+}
+
+function handleOption(entryTitle, optIdx) {
+    const entry = findEntryByTitle(entryTitle);
+    if (!entry || !entry.options || !entry.options[optIdx]) return;
+    const opt = entry.options[optIdx];
+    addUserMsg(opt.label);
+    showTyping();
+    setTimeout(() => {
+        hideTyping();
+        addOptionResponse(opt.label, opt.response);
+    }, 400 + Math.random() * 300);
+}
+
+function clearChat() {
+    document.getElementById('chat').innerHTML = `
+        <div class="welcome">
+            <h2>How can I help?</h2>
+            <p>Tell me your symptoms or ask any health question. I'll give clear info and ask follow-ups when useful.</p>
+            <div class="welcome-grid">
+                <button class="welcome-card" onclick="sendChip('I have a headache')">🤕 I have a headache</button>
+                <button class="welcome-card" onclick="sendChip('I feel feverish')">🌡 I feel feverish</button>
+                <button class="welcome-card" onclick="sendChip('I cannot sleep')">😴 I cannot sleep</button>
+                <button class="welcome-card" onclick="sendChip('I feel anxious')">😰 I feel anxious</button>
+                <button class="welcome-card" onclick="sendChip('I have stomach pain')">🤢 Stomach pain</button>
+                <button class="welcome-card" onclick="sendChip('Tell me about diabetes')">💊 About diabetes</button>
+            </div>
+        </div>`;
+}
+
+// ── Voice ──────────────────────────────────────────────────────────────────────
+let listening = false, recognition = null;
+function toggleVoice() {
+    if (!('SpeechRecognition' in window || 'webkitSpeechRecognition' in window)) {
+        alert('Voice input requires Chrome or Edge.');
+        return;
+    }
+    if (listening && recognition) { recognition.stop(); return; }
+    recognition = new (window.SpeechRecognition || window.webkitSpeechRecognition)();
+    recognition.lang = 'en-US';
+    recognition.interimResults = false;
+    const btn = document.getElementById('micBtn');
+    recognition.onstart  = () => { listening = true; btn.classList.add('on'); };
+    recognition.onend    = () => { listening = false; btn.classList.remove('on'); };
+    recognition.onresult = (e) => { document.getElementById('userInput').value = e.results[0][0].transcript; };
+    recognition.onerror  = () => { listening = false; btn.classList.remove('on'); };
+    recognition.start();
+}
+
+document.getElementById('userInput').addEventListener('keydown', (e) => {
+    if (e.key === 'Enter' && !e.shiftKey) { e.preventDefault(); sendMessage(); }
+});
+</script>
+
+</body>
+</html>
